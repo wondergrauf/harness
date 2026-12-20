@@ -1,0 +1,79 @@
+# Harness
+
+One small installer for shared AI coding agent instructions. Harness ships the rules inside a standalone Go executable. It runs on demand, with no background service or separate runtime.
+
+## Get started
+
+Download the file for your system from [Releases](https://github.com/wondergrauf/harness/releases). Choose `amd64` for Intel or AMD x64, or `arm64` for Apple Silicon and Windows or Linux on ARM.
+
+| System | Download | Launch |
+| --- | --- | --- |
+| Windows | `harness-windows-<arch>.exe` | Double-click and follow the console prompts |
+| macOS | `harness-darwin-<arch>` | Use Terminal |
+| Linux | `harness-linux-<arch>` | Use a terminal |
+
+On macOS or Linux, for example on Apple Silicon:
+
+```sh
+chmod +x harness-darwin-arm64
+./harness-darwin-arm64
+```
+
+Check the download against `SHA256SUMS`. Builds are unsigned and OS security policies may restrict execution. Run as your normal user. Close active agent sessions before changing settings.
+
+Select **Install**, enter agent numbers separated by spaces and confirm. Detection checks default configuration directories. You can also select agents before installing them. Harness does not change PATH.
+
+## What gets installed
+
+| Agent | User settings | Behavior |
+| --- | --- | --- |
+| Codex | `~/.codex/AGENTS.md` and `~/.codex/hooks.json` | SessionStart injects the rules. UserPromptSubmit recognizes explicit self-check commands. The instruction file provides a fallback. |
+| Claude Code | `~/.claude/CLAUDE.md` | Native Markdown imports of the three rule files |
+| Gemini CLI | `~/.gemini/GEMINI.md` | Native Markdown imports of the three rule files |
+
+Only default configuration directories are supported. Claude Code and Gemini CLI integrations are experimental. External imports depend on client version, trust and workspace restrictions. Neither integration registers Codex hooks.
+
+For Codex, review the two commands in **Settings → Hooks** or `/hooks` and approve trusted definitions yourself. Start a fresh chat and ask **Which rules are loaded?** Check for a complete SessionStart block and its revision. On startup, resume, fork, clear and compaction the loader reads the installed Markdown. A log entry in `~/.harness/events.log` records emission, not delivery. No prompt text is logged.
+
+Type `selfcheck`, `self-check`, `self check`, `check yourself`, `review yourself` or `review your compliance with the rules` on the first line. Optional details go below it. The Codex prompt hook returns additional instructions only on a match. Natural-language requests in any language rely on model interpretation.
+
+## Command line
+
+Substitute the downloaded filename for `harness`. The menu opens when no arguments are supplied.
+
+```text
+harness install --codex
+harness install --claude --gemini
+harness install --all
+harness status
+harness update
+harness uninstall
+harness version
+harness license
+```
+
+**Update** by downloading a new binary and running its update command. It uses its own embedded files and does not fetch code. To change the selection, uninstall and reinstall. On Windows run maintenance from the downloaded copy so the installed executable can be replaced.
+
+**Status** checks the local installation and file hashes. It cannot verify hook trust or model behavior. The installed executable and rules live under `~/.harness/`. Existing user instructions are retained. The installer merges standard JSON hook configurations, preserving unrelated entries. It recognizes the exact original pre-release PowerShell setup and replaces its two registrations instead of running duplicate hooks.
+
+**Uninstall** restores the original managed files and removes files added by Harness. Empty directories and diagnostic logs may remain. Installation state includes local copies of original settings in `~/.harness/state.json`. Keep this file private. Failed writes trigger rollback. Manually edited managed files block update and uninstall to avoid overwriting changes. Save edits separately, reconcile with the installed version, then retry. Keep an independent backup before installation. If interrupted, inspect the files and remove a stale `install.lock` directory only after verifying no installer is running.
+
+## Rules and development
+
+- [General](rules/general.md) governs authority, uncertainty, context and self-review.
+- [Executor](rules/executor.md) covers planning, execution, blockers and verification.
+- [Advisor](rules/advisor.md) covers analysis, recommendations and handoff.
+
+Review the rules before installing. They include project documentation conventions and separate advisory and execution roles. Instructions guide behavior without guaranteeing compliance.
+
+Build from the repository root with Go 1.24 or later:
+
+```sh
+go test ./...
+go vet ./...
+go build -o harness .
+```
+
+[GitHub Actions](https://github.com/wondergrauf/harness/actions) tests on Windows, Linux and macOS and builds six binaries. Push a release tag in `vMAJOR.MINOR.PATCH` format to publish the binaries and checksums to GitHub Releases. Ordinary pushes to main produce CI artifacts only.
+
+[MIT license](LICENSE)
