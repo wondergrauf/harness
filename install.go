@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -22,9 +23,10 @@ type record struct {
 	Installed string
 }
 type manifest struct {
-	Version string
-	Agents  []string
-	Entries map[string]record
+	CodebaseReview bool
+	Version        string
+	Agents         []string
+	Entries        map[string]record
 }
 
 var docs = map[string]string{"codex": ".codex/AGENTS.md", "claude": ".claude/CLAUDE.md", "gemini": ".gemini/GEMINI.md"}
@@ -212,6 +214,29 @@ func apply(home, op string, selected []string, binary []byte, commit func(string
 	if e != nil {
 		return e
 	}
+	// Older manifests have no skill entries. Only install/update adds them.
+	adding := !m.CodebaseReview && (op == "install" || op == "update")
+	skillFiles := map[string]string{}
+	if m.CodebaseReview || adding {
+		e = fs.WalkDir(assets, "skills/codebase-review", func(src string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			for _, a := range m.Agents {
+				if a != "codex" && strings.Contains(src, "/agents/") {
+					continue
+				}
+				dst := "." + a + "/" + src
+				names = append(names, dst)
+				skillFiles[dst] = src
+			}
+			return nil
+		})
+		if e != nil {
+			return e
+		}
+		m.CodebaseReview = true
+	}
 	before := map[string]snapshot{state: current}
 	for _, n := range names {
 		for dir := filepath.Dir(path(n)); dir != home; dir = filepath.Dir(dir) {
@@ -227,7 +252,18 @@ func apply(home, op string, selected []string, binary []byte, commit func(string
 			return err
 		}
 		before[n] = v
-		if current.Exists {
+		if src, skill := skillFiles[n]; skill && adding {
+			if v.Exists {
+				data, err := assets.ReadFile(src)
+				if err != nil {
+					return err
+				}
+				if !bytes.Equal(bytes.ReplaceAll(v.Data, []byte("\r\n"), []byte("\n")), bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))) {
+					return fmt.Errorf("existing skill differs: %s; back up and reconcile it first", n)
+				}
+			}
+			m.Entries[n] = record{Original: v}
+		} else if current.Exists {
 			rec, ok := m.Entries[n]
 			if !ok || !v.Exists || digest(v.Data) != rec.Installed {
 				return fmt.Errorf("missing or modified %s; back up and reconcile edits first", n)
@@ -259,6 +295,8 @@ func apply(home, op string, selected []string, binary []byte, commit func(string
 			mode = rec.Original.Mode
 		}
 		switch {
+		case skillFiles[n] != "":
+			buf, e = assets.ReadFile(skillFiles[n])
 		case n == exeName():
 			buf = binary
 			mode = 0700

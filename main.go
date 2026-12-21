@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-//go:embed rules/*.md LICENSE
+//go:embed rules/*.md skills/codebase-review LICENSE
 var assets embed.FS
 var version = "dev"
 var agents = []string{"codex", "claude", "gemini"}
@@ -152,6 +152,9 @@ func menu(home string) error {
 		return nil
 	}
 	fmt.Println(strings.Join(args, " "))
+	if args[0] != "uninstall" {
+		fmt.Println("Includes the codebase-review skill for each selected agent.")
+	}
 	if ask("Apply changes to your user account? [y/N] ") != "y" {
 		return nil
 	}

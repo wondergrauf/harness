@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codebase Review"
+  short_description: "Review code quality, behavior, architecture and unused assets"
+  default_prompt: "Use $codebase-review to review this project and prioritize actionable findings."

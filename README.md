@@ -58,6 +58,21 @@ harness license
 
 **Uninstall** restores the original managed files and removes files added by Harness. Empty directories and diagnostic logs may remain. Installation state includes local copies of original settings in `~/.harness/state.json`. Keep this file private. Failed writes trigger rollback. Manually edited managed files block update and uninstall to avoid overwriting changes. Save edits separately, reconcile with the installed version, then retry. Keep an independent backup before installation. If interrupted, inspect the files and remove a stale `install.lock` directory only after verifying no installer is running.
 
+## Codebase Review
+
+Install or update to add [codebase-review](skills/codebase-review/SKILL.md) to each selected agent's personal skills directory. The binary includes all five checklists. Codex also receives UI metadata. Start a fresh session after installation. Try `$codebase-review` in Codex or ask for a review in natural language. Automatic selection depends on the client and model.
+
+| Request | Scope |
+| --- | --- |
+| Review this project | Engineering and practical checks |
+| Quickly review these changes | Changes and their immediate effects |
+| Run a full review | Strategy, engineering, practical checks and unused elements |
+| Find unused assets | One requested stage |
+
+Version control is optional. For a quick review supply identifiable changes, such as a patch or two snapshots. The skill instructs the agent to leave the project unchanged. Review generated commands before granting additional access.
+
+Updating from v0.1.0 adds the skill. Matching pre-existing files are backed up and restored on uninstall. Conflicting files stop installation before managed files are changed. Use the latest installer for maintenance.
+
 ## Rules and development
 
 - [General](rules/general.md) governs authority, uncertainty, context and self-review.
