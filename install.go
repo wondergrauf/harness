@@ -82,10 +82,10 @@ func write(p string, v snapshot) error {
 func installHooks(old []byte, bin string, legacy bool) ([]byte, error) {
 	obj := map[string]any{}
 	if len(bytes.TrimSpace(old)) > 0 {
-		dec := json.NewDecoder(bytes.NewReader(old))
-		dec.UseNumber()
-		if !json.Valid(old) || dec.Decode(&obj) != nil || obj == nil {
-			return nil, errors.New("invalid hooks.json, leaving it untouched")
+		var err error
+		obj, err = decodeHooks(old)
+		if err != nil {
+			return nil, err
 		}
 	}
 	if legacy {
@@ -344,6 +344,9 @@ func apply(home, op string, selected []string, binary []byte, commit func(string
 		case shared(name):
 			result, rec, err = planShared(name, filepath.Join(home, exeName()), rec, file, legacy, op)
 		case op == "status":
+			if name == exeName() && runtime.GOOS != "windows" && file.Mode&0100 == 0 {
+				return errors.New("installed Harness lacks owner execute permission; run update")
+			}
 			continue
 		case !changing || skillPath(name, installed.Agents) && sources[name] == "":
 			result = rec.Original
@@ -352,6 +355,9 @@ func apply(home, op string, selected []string, binary []byte, commit func(string
 			continue
 		case name == exeName():
 			result = snapshot{binary, 0700, true}
+			if file.Exists && runtime.GOOS != "windows" {
+				result.Mode = file.Mode | 0100
+			}
 		default:
 			src := sources[name]
 			if src == "" {

@@ -6,15 +6,17 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 )
 
 const pending = ".harness/pending.json"
 
 type change struct {
-	Name   string
-	Before snapshot
-	After  string
+	Name      string
+	Before    snapshot
+	After     string
+	CheckMode bool `json:",omitempty"`
 }
 
 func fingerprint(file snapshot) string {
@@ -22,6 +24,14 @@ func fingerprint(file snapshot) string {
 		return ""
 	}
 	return digest(file.Data)
+}
+
+// Older journals contain content digests only.
+func (item change) fingerprint(file snapshot) string {
+	if item.CheckMode && file.Exists {
+		return fmt.Sprintf("%o:%s", file.Mode.Perm(), fingerprint(file))
+	}
+	return fingerprint(file)
 }
 func safeRead(home, name string) (snapshot, error) {
 	full := filepath.Join(home, filepath.FromSlash(name))
@@ -43,8 +53,10 @@ func safeRead(home, name string) (snapshot, error) {
 func transact(home string, names []string, before, next map[string]snapshot, commit func(string, snapshot) error) error {
 	var changes []change
 	for _, name := range names {
-		if fingerprint(before[name]) != fingerprint(next[name]) {
-			changes = append(changes, change{name, before[name], fingerprint(next[name])})
+		item := change{Name: name, Before: before[name], CheckMode: name == exeName() && runtime.GOOS != "windows"}
+		item.After = item.fingerprint(next[name])
+		if item.fingerprint(item.Before) != item.After {
+			changes = append(changes, item)
 		}
 	}
 	if len(changes) == 0 {
@@ -61,7 +73,7 @@ func transact(home string, names []string, before, next map[string]snapshot, com
 	for _, item := range changes {
 		full := filepath.Join(home, item.Name)
 		current, err := safeRead(home, item.Name)
-		if err == nil && fingerprint(current) != fingerprint(item.Before) {
+		if err == nil && item.fingerprint(current) != item.fingerprint(item.Before) {
 			err = fmt.Errorf("concurrent change: %s", item.Name)
 		}
 		if err == nil {
@@ -103,8 +115,8 @@ func recoverChanges(home string, statusOnly bool) error {
 		if err != nil {
 			return err
 		}
-		switch fingerprint(current) {
-		case fingerprint(item.Before):
+		switch item.fingerprint(current) {
+		case item.fingerprint(item.Before):
 		case item.After:
 			applied = append(applied, item)
 		default:
@@ -118,7 +130,7 @@ func recoverChanges(home string, statusOnly bool) error {
 			if err != nil {
 				return err
 			}
-			if fingerprint(current) != item.After {
+			if item.fingerprint(current) != item.After {
 				return fmt.Errorf("concurrent change: %s", item.Name)
 			}
 			if err := write(filepath.Join(home, item.Name), item.Before); err != nil {

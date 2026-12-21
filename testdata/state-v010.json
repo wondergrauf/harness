@@ -1,0 +1,74 @@
+{
+  "Version": "v0.1.0",
+  "Agents": [
+    "codex",
+    "claude",
+    "gemini"
+  ],
+  "Entries": {
+    ".claude/CLAUDE.md": {
+      "Original": {
+        "Data": null,
+        "Mode": 0,
+        "Exists": false
+      },
+      "Installed": "0ddc3e10fc03556637398fb0cbee01fb6d0efb44c6f5bcc31e3f04da771fa3a0"
+    },
+    ".codex/AGENTS.md": {
+      "Original": {
+        "Data": null,
+        "Mode": 0,
+        "Exists": false
+      },
+      "Installed": "50d3d77f26fd1da69778ff0eec952853e36eaee629d864ca32258faaeec04286"
+    },
+    ".codex/hooks.json": {
+      "Original": {
+        "Data": null,
+        "Mode": 0,
+        "Exists": false
+      },
+      "Installed": "986711e7edb371f97dfc88cbc4991df710aec4f4857377f34ad259ae33dc2437"
+    },
+    ".gemini/GEMINI.md": {
+      "Original": {
+        "Data": null,
+        "Mode": 0,
+        "Exists": false
+      },
+      "Installed": "0ddc3e10fc03556637398fb0cbee01fb6d0efb44c6f5bcc31e3f04da771fa3a0"
+    },
+    ".harness/harness.exe": {
+      "Original": {
+        "Data": null,
+        "Mode": 0,
+        "Exists": false
+      },
+      "Installed": "610d0a16ae4a3176dff3b778c0359861dcc88662494ed91afba3c53f62a9b323"
+    },
+    ".harness/rules/advisor.md": {
+      "Original": {
+        "Data": null,
+        "Mode": 0,
+        "Exists": false
+      },
+      "Installed": "391a5f2d9541d7ac7645b6c467b043649058517fe3729e5a212719e20ead7178"
+    },
+    ".harness/rules/executor.md": {
+      "Original": {
+        "Data": null,
+        "Mode": 0,
+        "Exists": false
+      },
+      "Installed": "e6b4cb54b4d12ffb7c75cfa3a7065e159a5eaa472a4a3fd5a12f547c4458c574"
+    },
+    ".harness/rules/general.md": {
+      "Original": {
+        "Data": null,
+        "Mode": 0,
+        "Exists": false
+      },
+      "Installed": "17463afb845ae50a0b74fee35f30d9a28d455a7dbd6166797f09d80036b99325"
+    }
+  }
+}

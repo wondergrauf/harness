@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 )
 
@@ -32,13 +33,15 @@ func instructionBlock(name string) []byte {
 
 func planShared(name, bin string, rec record, file snapshot, legacy bool, op string) (snapshot, record, error) {
 	legacy = legacy && (name == config || name == docs["codex"])
-	desired := instructionBlock(name)
+	var desired []byte
 	var err error
 	if name == config {
 		desired, err = installHooks(nil, bin, false)
 		if err != nil {
 			return snapshot{}, rec, err
 		}
+	} else {
+		desired = instructionBlock(name)
 	}
 	if rec.Installed == "" {
 		result := snapshot{Mode: 0600, Exists: true}
@@ -73,6 +76,9 @@ func planShared(name, bin string, rec record, file snapshot, legacy bool, op str
 	}
 	result := file
 	if name == config {
+		if op == "status" && !bytes.Equal(previous, desired) {
+			return snapshot{}, rec, errors.New("hook commands do not match this home directory; run update")
+		}
 		result.Data, err = mergeHooks(file.Data, previous, desired, rec.Original.Data, legacy, op == "uninstall")
 	} else {
 		start := bytes.Index(file.Data, []byte(begin))
@@ -82,6 +88,10 @@ func planShared(name, bin string, rec record, file snapshot, legacy bool, op str
 		}
 		replacement := desired
 		if op == "uninstall" {
+			newlineStyle := []byte("\n")
+			if bytes.HasPrefix(file.Data[stop:], []byte("\r\n")) {
+				newlineStyle = []byte("\r\n")
+			}
 			// Remove only the two leading and one trailing line breaks
 			// inserted with the block. Preserve surrounding user whitespace.
 			for _, newline := range []string{"\r\n", "\n"} {
@@ -99,6 +109,8 @@ func planShared(name, bin string, rec record, file snapshot, legacy bool, op str
 			if legacy {
 				replacement = rec.Original.Data
 			}
+			result.Data = joinLines(joinLines(file.Data[:start], replacement, newlineStyle), file.Data[stop:], newlineStyle)
+			return result, rec, nil
 		} else if bytes.Contains(file.Data[start:stop], []byte("\r\n")) {
 			replacement = bytes.ReplaceAll(desired, []byte("\n"), []byte("\r\n"))
 		}
@@ -108,12 +120,65 @@ func planShared(name, bin string, rec record, file snapshot, legacy bool, op str
 	return result, rec, err
 }
 
-func parseHooks(data []byte) (map[string]any, map[string]any, error) {
-	var root map[string]any
+func joinLines(left, right, nl []byte) []byte {
+	sep := nl
+	if len(left) == 0 || len(right) == 0 || left[len(left)-1] == '\n' || right[0] == '\n' || right[0] == '\r' {
+		sep = nil
+	}
+	return bytes.Join([][]byte{left, right}, sep)
+}
+
+// Validate keys before decoding into maps, which would discard duplicate values.
+func checkKeys(dec *json.Decoder) error {
+	token, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	if token != json.Delim('{') && token != json.Delim('[') {
+		return nil
+	}
+	seen := map[string]bool{}
+	for dec.More() {
+		if token == json.Delim('{') {
+			key, err := dec.Token()
+			if err != nil {
+				return err
+			}
+			name := key.(string)
+			if seen[name] {
+				return fmt.Errorf("duplicate JSON key %q in hooks.json", name)
+			}
+			seen[name] = true
+		}
+		if err := checkKeys(dec); err != nil {
+			return err
+		}
+	}
+	_, err = dec.Token()
+	return err
+}
+func decodeHooks(data []byte) (map[string]any, error) {
+	if !json.Valid(data) {
+		return nil, errors.New("invalid hooks.json")
+	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
-	if !json.Valid(data) || dec.Decode(&root) != nil {
-		return nil, nil, conflict
+	if err := checkKeys(dec); err != nil {
+		return nil, err
+	}
+	dec = json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var root map[string]any
+	if dec.Decode(&root) != nil || root == nil {
+		return nil, errors.New("expected a JSON object in hooks.json")
+	}
+	return root, nil
+}
+
+func parseHooks(data []byte) (map[string]any, map[string]any, error) {
+	root, err := decodeHooks(data)
+	if err != nil {
+		return nil, nil, err
 	}
 	hooks, ok := root["hooks"].(map[string]any)
 	if !ok {

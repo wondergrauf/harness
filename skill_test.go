@@ -13,25 +13,34 @@ func TestReviewUpgrade(t *testing.T) {
 	home := t.TempDir()
 	must(t, run(home, []string{"install", "--all"}))
 	file := func(n string) string { return filepath.Join(home, n) }
-	var m manifest
-	must(t, json.Unmarshal([]byte(get(t, file(state))), &m))
-	count := 0
-	for n := range m.Entries {
-		if strings.Contains(n, "/skills/") {
-			count++
-			if strings.Contains(n, "/agents/") && !strings.HasPrefix(n, ".codex/") {
-				t.Fatal(n)
-			}
-			must(t, os.Remove(file(n)))
-			delete(m.Entries, n)
+	// Captured from a clean v0.1.0 install --all. Adapt only paths and
+	// digests for the test executable, temporary home and checkout.
+	var fixture struct {
+		Version string
+		Agents  []string
+		Entries map[string]map[string]any
+	}
+	must(t, json.Unmarshal([]byte(get(t, "testdata/state-v010.json")), &fixture))
+	if exeName() != ".harness/harness.exe" {
+		fixture.Entries[exeName()] = fixture.Entries[".harness/harness.exe"]
+		delete(fixture.Entries, ".harness/harness.exe")
+	}
+	for name, entry := range fixture.Entries {
+		if _, found := entry["Managed"]; found {
+			t.Fatal("unexpected modern record")
 		}
+		entry["Installed"] = digest([]byte(get(t, file(name))))
 	}
-	if count == 0 {
-		t.Fatal(count)
+	for _, agent := range agents {
+		dir := file("." + agent + "/skills")
+		must(t, filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			return os.Remove(path)
+		}))
 	}
-
-	m.Version = "v0.1.0"
-	old, err := json.Marshal(m)
+	old, err := json.Marshal(fixture)
 	must(t, err)
 	must(t, os.WriteFile(file(state), old, 0600))
 	must(t, run(home, []string{"status"}))

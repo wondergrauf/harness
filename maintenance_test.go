@@ -156,3 +156,75 @@ func TestInstructionSpacing(t *testing.T) {
 		}
 	}
 }
+
+func TestJoiningUserInstructions(t *testing.T) {
+	for _, nl := range []string{"\n", "\r\n"} {
+		for _, tail := range []string{"", nl} {
+			for _, head := range []string{"", nl} {
+				before := "A" + tail
+				after := head + "B"
+				want := before + after
+				if tail == "" && head == "" {
+					want = before + nl + after
+				}
+				block := strings.ReplaceAll(string(instructionBlock(docs["codex"])), "\n", nl)
+				file := snapshot{[]byte(before + nl + nl + block + nl + after), 0600, true}
+				result, _, err := planShared(docs["codex"], "", record{Installed: "modified"}, file, false, "uninstall")
+				must(t, err)
+				if string(result.Data) != want {
+					t.Fatalf("got %q want %q", result.Data, want)
+				}
+			}
+		}
+	}
+}
+
+func TestMovedHome(t *testing.T) {
+	parent := t.TempDir()
+	from, to := filepath.Join(parent, "old"), filepath.Join(parent, "new")
+	must(t, run(from, []string{"install", "--codex"}))
+	must(t, os.Rename(from, to))
+	if err := run(to, []string{"status"}); err == nil || !strings.Contains(err.Error(), "update") {
+		t.Fatalf("expected migration advice, got %v", err)
+	}
+	must(t, run(to, []string{"update"}))
+	must(t, run(to, []string{"status"}))
+	expected, err := installHooks(nil, filepath.Join(to, exeName()), false)
+	must(t, err)
+	if get(t, filepath.Join(to, config)) != string(expected) {
+		t.Fatal("stale hook command")
+	}
+}
+
+func TestDuplicateKeys(t *testing.T) {
+	for _, data := range []string{`{"hooks":{},"meta":"first","meta":"last"}`, `{"hooks":{"Stop":[{"key":1,"\u006bey":2}]}}`} {
+		home := t.TempDir()
+		path := filepath.Join(home, config)
+		must(t, os.MkdirAll(filepath.Dir(path), 0700))
+		must(t, os.WriteFile(path, []byte(data), 0600))
+		if run(home, []string{"install", "--codex"}) == nil || get(t, path) != data {
+			t.Fatal("accepted duplicate")
+		}
+	}
+	home := t.TempDir()
+	must(t, run(home, []string{"install", "--codex"}))
+	path := filepath.Join(home, config)
+	data := strings.Replace(get(t, path), "{", `{"x":1,"x":2,`, 1)
+	must(t, os.WriteFile(path, []byte(data), 0600))
+	for _, op := range []string{"update", "uninstall"} {
+		if run(home, []string{op}) == nil || get(t, path) != data {
+			t.Fatal(op)
+		}
+	}
+}
+
+func TestModeFingerprint(t *testing.T) {
+	file := snapshot{[]byte("same"), 0700, true}
+	other := file
+	other.Mode = 0600
+	legacy := change{}
+	current := change{CheckMode: true}
+	if legacy.fingerprint(file) != legacy.fingerprint(other) || current.fingerprint(file) == current.fingerprint(other) {
+		t.Fatal("mode tracking")
+	}
+}
