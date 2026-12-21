@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-//go:embed rules/*.md skills/codebase-review LICENSE
+//go:embed rules/*.md skills LICENSE
 var assets embed.FS
 var version = "dev"
 var agents = []string{"codex", "claude", "gemini"}
@@ -138,7 +138,7 @@ func menu(home string) error {
 				args = append(args, "--all")
 			default:
 				fmt.Println("Invalid selection")
-				return nil
+				return fmt.Errorf("invalid selection")
 			}
 		}
 		if len(args) == 1 {
@@ -153,13 +153,14 @@ func menu(home string) error {
 	}
 	fmt.Println(strings.Join(args, " "))
 	if args[0] != "uninstall" {
-		fmt.Println("Includes the codebase-review skill for each selected agent.")
+		fmt.Println("Includes bundled skills for each selected agent.")
 	}
 	if ask("Apply changes to your user account? [y/N] ") != "y" {
 		return nil
 	}
 	if err := manage(home, args); err != nil {
 		fmt.Println("Error:", err)
+		return err
 	}
 	return nil
 }
@@ -169,7 +170,9 @@ func main() {
 		e = run(filepath.Clean(h), os.Args[1:])
 	}
 	if e != nil {
-		fmt.Fprintln(os.Stderr, e)
+		if len(os.Args) > 1 {
+			fmt.Fprintln(os.Stderr, e)
+		}
 		os.Exit(1)
 	}
 }

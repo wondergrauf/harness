@@ -52,11 +52,13 @@ harness version
 harness license
 ```
 
-**Update** by downloading a new binary and running its update command. It uses its own embedded files and does not fetch code. To change the selection, uninstall and reinstall. On Windows run maintenance from the downloaded copy so the installed executable can be replaced.
+**Update** by downloading a new binary and running its update command. It uses its own embedded files and does not fetch code. New skill files are added automatically. Retired files are restored to their pre-installation contents or removed if Harness created them. To change the agent selection, uninstall and reinstall. Downgrades are unsupported. On Windows run maintenance from the downloaded copy so the installed executable can be replaced.
 
-**Status** checks the local installation and file hashes. It cannot verify hook trust or model behavior. The installed executable and rules live under `~/.harness/`. Existing user instructions are retained. The installer merges standard JSON hook configurations, preserving unrelated entries. It recognizes the exact original pre-release PowerShell setup and replaces its two registrations instead of running duplicate hooks.
+**Status** checks managed files, marked instruction blocks and registered Harness hook groups. It cannot verify hook trust or model behavior. The installed executable and rules live under `~/.harness/`. Existing user instructions are retained. The installer merges standard JSON hook configurations, preserving unrelated entries. It recognizes the exact original pre-release PowerShell setup and replaces its two registrations instead of running duplicate hooks.
 
-**Uninstall** restores the original managed files and removes files added by Harness. Empty directories and diagnostic logs may remain. Installation state includes local copies of original settings in `~/.harness/state.json`. Keep this file private. Failed writes trigger rollback. Manually edited managed files block update and uninstall to avoid overwriting changes. Save edits separately, reconcile with the installed version, then retry. Keep an independent backup before installation. If interrupted, inspect the files and remove a stale `install.lock` directory only after verifying no installer is running.
+**Uninstall** restores the original managed files and removes files added by Harness. Empty directories, the inactive lock file and diagnostic logs may remain. Installation state includes local copies of original settings in `~/.harness/state.json`. Keep this file private. Changes to instructions outside the Harness markers and unrelated JSON hook groups are preserved. Formatting of JSON may change. Edits to managed blocks, hook groups or owned files stop maintenance. Back up your work and reconcile these edits before retrying.
+
+If interrupted, rerun the same command from the downloaded binary. The system releases the installer lock on exit. Harness checks the private recovery file `~/.harness/pending.json` before making further changes. It restores incomplete writes, keeps completed operations and stops on conflicting edits. Do not delete the recovery file. Keep an independent backup. Automatic recovery requires a journal created by this version or later.
 
 ## Codebase Review
 

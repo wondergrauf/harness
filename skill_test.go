@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -25,10 +26,10 @@ func TestReviewUpgrade(t *testing.T) {
 			delete(m.Entries, n)
 		}
 	}
-	if count != 19 {
+	if count == 0 {
 		t.Fatal(count)
 	}
-	m.CodebaseReview = false
+
 	m.Version = "v0.1.0"
 	old, err := json.Marshal(m)
 	must(t, err)
@@ -56,5 +57,65 @@ func TestReviewUpgrade(t *testing.T) {
 	}
 	if _, err := os.Stat(file(".gemini/skills/codebase-review/SKILL.md")); !os.IsNotExist(err) {
 		t.Fatal(err)
+	}
+}
+
+func TestBundledSkills(t *testing.T) {
+	home := t.TempDir()
+	must(t, run(home, []string{"install", "--all"}))
+	bundles, err := assets.ReadDir("skills")
+	must(t, err)
+	for _, bundle := range bundles {
+		if !bundle.IsDir() {
+			continue
+		}
+		for _, agent := range agents {
+			root := filepath.Join(home, "."+agent, "skills", bundle.Name())
+			entry := strings.ReplaceAll(get(t, filepath.Join(root, "SKILL.md")), "\r\n", "\n")
+			if !strings.Contains(entry, "name: "+bundle.Name()+"\n") {
+				t.Errorf("missing skill name in %s", root)
+			}
+			if agent == "codex" {
+				ui := get(t, filepath.Join(root, "agents", "openai.yaml"))
+				if !strings.Contains(ui, "display_name:") {
+					t.Errorf("missing display name in %s", root)
+				}
+			}
+			for _, link := range regexp.MustCompile(`\]\((references/[^)]+)\)`).FindAllStringSubmatch(entry, -1) {
+				if strings.TrimSpace(get(t, filepath.Join(root, link[1]))) == "" {
+					t.Errorf("empty reference %s", link[1])
+				}
+			}
+		}
+	}
+}
+
+func TestCaseOnlySkillRename(t *testing.T) {
+	home := t.TempDir()
+	must(t, run(home, []string{"install", "--codex"}))
+	const current = ".codex/skills/codebase-review/references/quick.md"
+	const former = ".codex/skills/codebase-review/references/Quick.md"
+	stateFile := filepath.Join(home, state)
+	var m manifest
+	must(t, json.Unmarshal([]byte(get(t, stateFile)), &m))
+	actual := filepath.Join(home, current)
+	expected := get(t, actual)
+	must(t, os.Rename(actual, filepath.Join(home, "temp")))
+	must(t, os.Rename(filepath.Join(home, "temp"), filepath.Join(home, former)))
+	m.Entries[former] = m.Entries[current]
+	delete(m.Entries, current)
+	data, err := json.Marshal(m)
+	must(t, err)
+	must(t, os.WriteFile(stateFile, data, 0600))
+	must(t, run(home, []string{"update"}))
+	must(t, run(home, []string{"status"}))
+	if get(t, actual) != expected {
+		t.Fatal("renamed file changed")
+	}
+	must(t, run(home, []string{"uninstall"}))
+	for _, name := range []string{current, former} {
+		if _, err := os.Stat(filepath.Join(home, name)); !os.IsNotExist(err) {
+			t.Fatal(name)
+		}
 	}
 }
