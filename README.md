@@ -75,6 +75,18 @@ Version control is optional. For a quick review supply identifiable changes, suc
 
 Updating from v0.1.0 adds the skill. Matching pre-existing files are backed up and restored on uninstall. Conflicting files stop installation before managed files are changed. Use the latest installer for maintenance.
 
+## Domain Model Review
+
+[Domain Model Review](skills/domain-model-review/SKILL.md) checks whether the proposed concepts, rules and division of responsibilities can support the intended behavior. It works from a brief or project documentation before any code exists. Use `$domain-model-review` in Codex or ask in natural language.
+
+| Request | Scope |
+| --- | --- |
+| Can our model express the whole product concept? | Full review of capabilities and interactions |
+| Does cancellation need a special case here? | Focused review of a rule and its dependencies |
+| What would break if we merged these two concepts? | Comparison against the current model |
+
+The review identifies decisions needed now, viable exceptions and risks that can wait. It leaves the project unchanged. For full reviews, an agent that helped design or approve the model requests one independent reviewer when authorized and available. Otherwise the agent normally reviews directly. For implementation quality or runtime behavior, use Codebase Review.
+
 ## Agent Diagnostics
 
 [Agent Diagnostics](skills/agent-diagnostics/SKILL.md) reviews past work, including decisions the user never challenged. Use `selfcheck` to correct work in progress. For a retrospective, try `$agent-diagnostics` in Codex or ask in natural language.

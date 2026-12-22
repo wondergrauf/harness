@@ -1,0 +1,4 @@
+interface:
+  display_name: "Domain Model Review"
+  short_description: "Check domain rules, exceptions and system responsibilities"
+  default_prompt: "Use $domain-model-review to assess whether the model supports the intended behavior and identify what needs a decision now."
