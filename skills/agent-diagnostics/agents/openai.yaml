@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Diagnostics"
+  short_description: "Assess agent decisions, outcomes and avoidable user effort"
+  default_prompt: "Use $agent-diagnostics to review this conversation for missed issues, avoidable user effort and useful improvements."

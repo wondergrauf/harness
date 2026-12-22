@@ -75,6 +75,18 @@ Version control is optional. For a quick review supply identifiable changes, suc
 
 Updating from v0.1.0 adds the skill. Matching pre-existing files are backed up and restored on uninstall. Conflicting files stop installation before managed files are changed. Use the latest installer for maintenance.
 
+## Agent Diagnostics
+
+[Agent Diagnostics](skills/agent-diagnostics/SKILL.md) reviews past work, including decisions the user never challenged. Use `selfcheck` to correct work in progress. For a retrospective, try `$agent-diagnostics` in Codex or ask in natural language.
+
+| Request | Scope |
+| --- | --- |
+| Diagnose how the agent handled this conversation | Full review of the conversation so far |
+| Investigate why the agent stopped after the first test | Focused review of the incident and its consequences |
+| Compare the agent's performance in these two transcripts | Comparison of similar decisions and outcomes |
+
+The skill requests one independent reviewer when supported and authorized. If independence is unavailable, it discloses the limitation and reviews locally unless independence was required. Supply a transcript if the client cannot access the requested history. The review stays read-only and reports in chat by default. It requires no additional hook.
+
 ## Rules and development
 
 - [General](rules/general.md) governs authority, uncertainty, context and self-review.
