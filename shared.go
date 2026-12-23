@@ -10,6 +10,7 @@ import (
 
 const begin = "<!-- Harness:begin -->"
 const end = "<!-- Harness:end -->"
+const pre030Fallback = `If a complete Harness SessionStart developer block with matching BEGIN and END revisions is present, use the latest complete block. Otherwise read ~/.harness/rules/general.md, executor.md and advisor.md in that directory before proceeding. Use all three as global instructions. Report fallback only after reading all three.`
 
 var conflict = errors.New("managed section missing, duplicated or changed; reconcile edits first")
 
@@ -20,9 +21,13 @@ func legacyInstall(m manifest) bool {
 }
 
 func instructionBlock(name string) []byte {
+	return blockWithFallback(name, fallback)
+}
+
+func blockWithFallback(name, codexFallback string) []byte {
 	body := intro + "\n" + diagnostics + "\n"
 	if name == docs["codex"] {
-		body += fallback
+		body += codexFallback
 	} else {
 		for _, file := range files {
 			body += "\n@../.harness/rules/" + file + "\n"
@@ -63,10 +68,14 @@ func planShared(name, bin string, rec record, file snapshot, legacy bool, op str
 		rec.Managed = desired
 		return result, rec, err
 	}
-	// Versions before 0.3 used the same block and hook definitions.
+	// Before v0.3 the manifest did not store the managed text. Reconstruct
+	// those exact definitions so upgrades can still detect user edits.
 	previous := rec.Managed
 	if len(previous) == 0 {
 		previous = desired
+		if name == docs["codex"] {
+			previous = blockWithFallback(name, pre030Fallback)
+		}
 	}
 	if digest(file.Data) != rec.Installed {
 		rec.External = true

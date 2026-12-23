@@ -21,6 +21,12 @@ func TestReviewUpgrade(t *testing.T) {
 		Entries map[string]map[string]any
 	}
 	must(t, json.Unmarshal([]byte(get(t, "testdata/state-v010.json")), &fixture))
+	// Reproduce the original Codex instructions as well as the old manifest format.
+	agentFile := []byte("\n\n" + string(blockWithFallback(docs["codex"], pre030Fallback)) + "\n")
+	if digest(agentFile) != fixture.Entries[docs["codex"]]["Installed"] {
+		t.Fatal("incorrect v0.1.0 Codex fixture")
+	}
+	must(t, os.WriteFile(file(docs["codex"]), agentFile, 0600))
 	if exeName() != ".harness/harness.exe" {
 		fixture.Entries[exeName()] = fixture.Entries[".harness/harness.exe"]
 		delete(fixture.Entries, ".harness/harness.exe")

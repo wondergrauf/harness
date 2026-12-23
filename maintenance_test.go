@@ -167,9 +167,10 @@ func TestJoiningUserInstructions(t *testing.T) {
 				if tail == "" && head == "" {
 					want = before + nl + after
 				}
-				block := strings.ReplaceAll(string(instructionBlock(docs["codex"])), "\n", nl)
+				managed := instructionBlock(docs["codex"])
+				block := strings.ReplaceAll(string(managed), "\n", nl)
 				file := snapshot{[]byte(before + nl + nl + block + nl + after), 0600, true}
-				result, _, err := planShared(docs["codex"], "", record{Installed: "modified"}, file, false, "uninstall")
+				result, _, err := planShared(docs["codex"], "", record{Installed: "modified", Managed: managed}, file, false, "uninstall")
 				must(t, err)
 				if string(result.Data) != want {
 					t.Fatalf("got %q want %q", result.Data, want)

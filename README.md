@@ -35,6 +35,8 @@ Only default configuration directories are supported. Claude Code and Gemini CLI
 
 For Codex, review the two commands in **Settings → Hooks** or `/hooks` and approve trusted definitions yourself. Start a fresh chat and ask **Which rules are loaded?** Check for a complete SessionStart block and its revision. On startup, resume, fork, clear and compaction the loader reads the installed Markdown. A log entry in `~/.harness/events.log` records emission, not delivery. No prompt text is logged.
 
+The [Codex hook output limit](https://developers.openai.com/codex/hooks/#large-hook-output) is set to 5,000 approximate tokens for SessionStart. The build tests reserve 20% of that limit for headroom, including the version and revision markers in the size check. A truncated preview can retain both revision markers while losing rules in the middle. If the latest block is missing or incomplete, the Codex instructions direct the agent to read all three local files in full.
+
 Type `selfcheck`, `self-check`, `self check`, `check yourself`, `review yourself` or `review your compliance with the rules` on the first line. Optional details go below it. The Codex prompt hook returns additional instructions only on a match. Natural-language requests in any language rely on model interpretation.
 
 ## Command line

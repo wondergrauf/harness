@@ -61,6 +61,35 @@ func TestLifecycle(t *testing.T) {
 		}
 	}
 }
+func TestSessionStartBudget(t *testing.T) {
+	home := t.TempDir()
+	must(t, run(home, []string{"install", "--codex"}))
+	var cfg struct {
+		Hooks map[string][]struct {
+			Hooks []struct{ AdditionalContextLimit int }
+		}
+	}
+	must(t, json.Unmarshal([]byte(get(t, filepath.Join(home, config))), &cfg))
+	limit := cfg.Hooks["SessionStart"][0].Hooks[0].AdditionalContextLimit
+	if limit != 5000 {
+		t.Fatalf("SessionStart limit changed from 5000 to %d", limit)
+	}
+	var out bytes.Buffer
+	must(t, hook(filepath.Join(home, ".harness"), "load", strings.NewReader(`{"source":"startup"}`), &out))
+	// Codex estimated 5,112 tokens for 20,445 bytes in v0.6.0. Include
+	// framing and reserve headroom for client estimation and release labels.
+	if tokens := (out.Len() + 3) / 4; tokens*5 > limit*4 {
+		t.Fatalf("SessionStart uses ~%d tokens of %d, exceeding 80%% of the hook limit", tokens, limit)
+	}
+	for _, name := range files {
+		rule, err := assets.ReadFile("rules/" + name)
+		must(t, err)
+		if !bytes.Contains(out.Bytes(), bytes.TrimSpace(rule)) {
+			t.Errorf("incomplete %s in SessionStart", name)
+		}
+	}
+}
+
 func TestPreserveEdits(t *testing.T) {
 	h := t.TempDir()
 	must(t, run(h, []string{"install", "--codex"}))
